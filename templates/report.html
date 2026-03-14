@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Analysis Report</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #fcfcfc; color: #333; font-family: 'Inter', sans-serif; }
+        .header-title { font-weight: 300; letter-spacing: 0.5px; }
+        .card-summary { border: 1px solid #eee; border-radius: 8px; background: #fff; }
+        .summary-label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .summary-value { font-size: 1.5rem; font-weight: 400; color: #222; }
+        
+        h5.section-title { font-size: 1rem; font-weight: 500; color: #555; margin-top: 3rem; margin-bottom: 1.5rem; border-left: 3px solid #eee; padding-left: 15px; }
+        
+        .table { font-size: 0.9rem; }
+        .table thead th { font-weight: 500; color: #777; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; border-top: none; padding: 15px; }
+        .table tbody td { padding: 15px; border-bottom: 1px solid #f5f5f5; }
+        
+        .btn-back { font-size: 0.85rem; color: #777; text-decoration: none; border: 1px solid #ddd; padding: 8px 20px; border-radius: 4px; transition: 0.2s; }
+        .btn-back:hover { background-color: #f5f5f5; color: #333; }
+        
+        .highlight-red { color: #b22222; font-weight: 500; }
+    </style>
+</head>
+
+<body>
+
+<div class="container mt-5" style="max-width: 1000px;">
+    
+    <header class="text-center mb-5">
+        <h2 class="header-title">Impact Analysis</h2>
+        <p class="text-muted small">Comprehensive breakdown of organizational emissions</p>
+    </header>
+
+    <div class="row g-3 mb-5">
+        <div class="col-md-4">
+            <div class="card-summary p-4 text-center shadow-sm">
+                <div class="summary-label">Aggregate Emission</div>
+                <div class="summary-value">{{ "%.2f"|format(overall.total_emission) }} <small class="fs-6 text-muted">kg</small></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-summary p-4 text-center shadow-sm">
+                <div class="summary-label">Volume of Data</div>
+                <div class="summary-value">{{ overall.total_activities }} <small class="fs-6 text-muted">Entries</small></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-summary p-4 text-center shadow-sm">
+                <div class="summary-label">Average per Entry</div>
+                <div class="summary-value">{{ "%.2f"|format(overall.avg_emission) }} <small class="fs-6 text-muted">kg</small></div>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="section-title">Emissions by User</h5>
+    <div class="card-summary shadow-sm overflow-hidden">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Individual</th>
+                    <th>Contact</th>
+                    <th class="text-center">Entries</th>
+                    <th class="text-end">Total Contribution</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in user_stats %}
+                <tr>
+                    <td class="fw-medium">{{ u.name }}</td>
+                    <td class="text-muted">{{ u.email }}</td>
+                    <td class="text-center">{{ u.activities }}</td>
+                    <td class="text-end highlight-red">{{ "%.2f"|format(u.total_emission) }} kg</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h5 class="section-title">Breakdown by Source</h5>
+    <div class="card-summary shadow-sm overflow-hidden">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Activity Type</th>
+                    <th>Category</th>
+                    <th class="text-center">Frequency</th>
+                    <th class="text-center">Total Volume</th>
+                    <th class="text-end">Total Emission</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in activity_stats %}
+                <tr>
+                    <td class="fw-medium">{{ a.activity_type }}</td>
+                    <td><span class="text-muted">{{ a.category_name }}</span></td>
+                    <td class="text-center">{{ a.count }}</td>
+                    <td class="text-center">{{ a.total_amount }}</td>
+                    <td class="text-end fw-bold">{{ "%.2f"|format(a.total_emission) }} kg</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="text-center mt-5 mb-5">
+        <a href="/" class="btn-back">Return to Dashboard</a>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carbon Tracker</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+body { background-color:#f8f9fa; color:#2d3436; font-family:'Inter',sans-serif; }
+.card { border:none; border-radius:12px; transition:transform 0.2s ease; }
+.stat-card { background:white; border-bottom:3px solid #6b8e23; }
+.stat-label { font-size:0.75rem; color:#636e72; text-transform:uppercase; letter-spacing:1.2px; font-weight:600; }
+.stat-value { font-size:2rem; font-weight:300; }
+.form-label { font-weight:500; font-size:0.85rem; color:#444; margin-bottom:0.4rem; }
+.btn-dark { background-color:#2d3436; border:none; border-radius:8px; font-weight:500; }
+.btn-success { background-color:#6b8e23; border:none; border-radius:8px; font-weight:500; }
+.table { background:white; border-radius:12px; overflow:hidden; }
+.progress { background-color:#eee; border-radius:20px; box-shadow:inset 0 1px 2px rgba(0,0,0,0.1); }
+.section-title { font-weight:600; color:#2d3436; position:relative; display:inline-block; padding-bottom:5px; }
+.section-title::after { content:''; width:40px; height:3px; background:#6b8e23; position:absolute; bottom:0; left:0; }
+</style>
+</head>
+<body>
+<div class="container py-5" style="max-width:1100px;">
+
+<header class="text-center mb-5">
+<h1 class="fw-light mb-1">🌿 Carbon Tracker</h1>
+<p class="text-muted">Monitor and reduce your environmental footprint</p>
+</header>
+
+<div class="row g-4 mb-5">
+<div class="col-md-6">
+<div class="card stat-card shadow-sm p-4 text-center">
+<div class="stat-label">Total Cumulative Emission</div>
+<div class="stat-value">{{ "%.2f"|format(total) }} <span class="fs-5 text-muted">kg CO₂</span></div>
+</div>
+</div>
+<div class="col-md-6">
+<div class="card stat-card shadow-sm p-4 text-center">
+<div class="stat-label">Recorded Activities</div>
+<div class="stat-value">{{ count }}</div>
+</div>
+</div>
+</div>
+
+<div class="row g-4 mb-5">
+<div class="col-lg-4">
+<div class="card shadow-sm p-4 h-100">
+<h6 class="section-title mb-4">New Profile</h6>
+<form method="POST" action="/add_user">
+<div class="mb-3">
+<label class="form-label">Name</label>
+<input type="text" name="name" class="form-control" placeholder="Full name" required>
+</div>
+<div class="mb-3">
+<label class="form-label">Email</label>
+<input type="email" name="email" class="form-control" placeholder="email@domain.com" required>
+</div>
+<button class="btn btn-dark w-100 py-2">Create User</button>
+</form>
+</div>
+</div>
+
+<div class="col-lg-8">
+<div class="card shadow-sm p-4 h-100">
+<h6 class="section-title mb-4">Log Activity</h6>
+<form method="POST" action="/add">
+<div class="row g-3">
+<div class="col-md-6">
+<label class="form-label">User</label>
+<select name="user_id" class="form-select" required>
+<option value="">Select User</option>
+{% for user in users %}
+<option value="{{ user.user_id }}">{{ user.name }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="col-md-6">
+<label class="form-label">Activity Type</label>
+<select name="factor_id" id="factorDropdown" class="form-select" required onchange="updateUnitHint()">
+<option value="">Loading...</option>
+</select>
+</div>
+<div class="col-md-4">
+<label class="form-label">Amount <span id="unitHint" class="text-muted small"></span></label>
+<input type="number" step="0.01" name="amount" class="form-control" required>
+</div>
+<div class="col-md-4">
+<label class="form-label">Date</label>
+<input type="date" name="date" value="{{ today }}" class="form-control" required>
+</div>
+<div class="col-md-4">
+<label class="form-label">Note</label>
+<input type="text" name="note" class="form-control" placeholder="Details">
+</div>
+</div>
+<button class="btn btn-success px-4 py-2 mt-4">Submit Entry</button>
+</form>
+</div>
+</div>
+
+<div class="col-12">
+<div class="card shadow-sm p-4">
+<h6 class="section-title mb-4">Set New Goal</h6>
+<form method="POST" action="/add_goal">
+<div class="row g-3">
+<div class="col-md-3">
+<label class="form-label">Goal Name</label>
+<input type="text" name="goal_name" class="form-control" placeholder="e.g. Monthly Limit" required>
+</div>
+<div class="col-md-3">
+<label class="form-label">User</label>
+<select name="user_id" class="form-select" required>
+<option value="">Select User</option>
+{% for user in users %}
+<option value="{{ user.user_id }}">{{ user.name }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="col-md-3">
+<label class="form-label">Target <small>(kg CO₂)</small></label>
+<input type="number" step="0.01" name="target_emission" class="form-control" required>
+</div>
+<div class="col-md-3">
+<label class="form-label">End Date</label>
+<input type="date" name="end_date" class="form-control" required>
+</div>
+</div>
+<button class="btn btn-dark px-4 py-2 mt-3">Establish Goal</button>
+</form>
+</div>
+</div>
+</div>
+
+<div class="mb-5">
+    <h5 class="section-title mb-4">Active Goals</h5>
+    {% if goals %}
+    <div class="row g-4">
+        {% for goal in goals %}
+        {% set display_pct = goal.progress_pct|default(0)|float %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-sm p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0 fw-bold">{{ goal.goal_name }}</h6>
+                    <span class="badge
+                    {% if goal.status == 'Completed' %}bg-primary
+                    {% elif goal.status == 'Paused' %}bg-warning
+                    {% elif display_pct > 100 %}bg-danger
+                    {% else %}bg-success
+                    {% endif %}
+                    rounded-pill px-3">{{ goal.status }}</span>
+                </div>
+                <div class="text-muted small mb-3">
+                    <div>User: <strong>{{ goal.user_name }}</strong></div>
+                    <div>Category: {{ goal.category_name or "Global" }}</div>
+                </div>
+                <div class="progress mb-2" style="height:8px;">
+                    <div class="progress-bar {{ 'bg-danger' if display_pct > 100 else 'bg-success' }}" 
+                         style="width: {{ 100 if display_pct > 100 else display_pct }}%;"></div>
+                </div>
+                <div class="d-flex justify-content-between small text-muted mb-3">
+                    <span>{{ display_pct }}% Used</span>
+                    <span>{{ goal.target_emission }} kg limit</span>
+                </div>
+                <a href="/goals/{{ goal.goal_id }}" class="btn btn-outline-dark btn-sm w-100">View Details</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 bg-white rounded shadow-sm">
+        <p class="text-muted mb-0">No goals set yet. Use the form above to start tracking!</p>
+    </div>
+    {% endif %}
+</div>
+<div class="card shadow-sm overflow-hidden">
+<div class="p-4 border-bottom bg-white"><h6 class="section-title mb-0">Recent Activity Logs</h6></div>
+<div class="table-responsive">
+<table class="table table-hover mb-0">
+<thead class="table-light">
+<tr>
+<th class="py-3 px-4">User</th>
+<th class="py-3">Activity</th>
+<th class="py-3 text-center">CO₂ (kg)</th>
+<th class="py-3">Date</th>
+<th class="py-3">Note</th>
+</tr>
+</thead>
+<tbody>
+{% for a in activities %}
+<tr>
+<td class="py-3 px-4 fw-medium">{{ a.user_name }}</td>
+<td class="text-muted">{{ a.category_name }} › {{ a.activity_type }}</td>
+<td class="text-center fw-bold">{{ a.emission }}</td>
+<td class="text-muted small">{{ a.activity_date }}</td>
+<td class="text-muted small">{{ a.note or '-' }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+
+<footer class="text-center py-5 mt-4">
+<div class="d-flex justify-content-center gap-4">
+<a href="/report" class="text-decoration-none text-muted small">Analysis Reports</a>
+<a href="/recommendations" class="text-decoration-none text-muted small">Reduction Tips</a>
+</div>
+</footer>
+
+</div>
+
+<script>
+let factors = [];
+document.addEventListener("DOMContentLoaded", () => {
+fetch('/api/factors')
+.then(res => res.json())
+.then(data => {
+const select = document.getElementById('factorDropdown');
+select.innerHTML = '<option value="">Select Activity</option>';
+if(data.status === 'ok'){
+factors = data.factors;
+data.factors.forEach(f => {
+let opt = document.createElement('option');
+opt.value = f.factor_id;
+opt.text = f.activity_type;
+select.appendChild(opt);
+});
+}
+});
+});
+
+function updateUnitHint() {
+const val = document.getElementById('factorDropdown').value;
+const hint = document.getElementById('unitHint');
+const f = factors.find(i => i.factor_id == val);
+hint.innerText = f ? `(${f.unit})` : "";
+}
+</script>
+
+</body>
+</html>
